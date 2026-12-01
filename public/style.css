@@ -429,7 +429,6 @@ button { color: inherit; }
   .floating-heart { animation-duration: .15ms !important; animation-iteration-count: 2 !important; }
 }
 
-
 /* BIRTHDAY MODE — temporary celebratory override. Import AFTER your original stylesheet. */
 :root {
   --page: #09070d; --page-soft: #110c17; --panel: #17101e; --panel-2: #201426;
