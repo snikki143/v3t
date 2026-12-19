@@ -301,20 +301,44 @@ function lastWipeBoundary(now = Date.now()) {
 }
 
 let wiping = false;
+
 async function wipeAll(reason) {
   if (wiping) return;
   wiping = true;
+
   try {
-    for (const id of [...clients.keys()]) kickUser(id, reason);
-    db.users = {};
-    db.chats = {};
+    // 1. Keep all user accounts and credentials.
+    // Do NOT modify db.users.
+
+    // 2. Keep all connections and pending requests.
+    // Only clear messages from existing chats.
+    for (const chat of Object.values(db.chats)) {
+      chat.messages = [];
+      chat.nextId = 1;
+    }
+
+    // 3. Clear device login history.
     db.state.devices = [];
-    db.state.lastWipe = lastWipeBoundary();
     recentVisits.clear();
+
+    // 4. Record today's reset time.
+    db.state.lastWipe = lastWipeBoundary();
+
+    // 5. Rebuild indexes and save.
     buildIndexes();
+
+    // 6. Notify connected users about updated chats.
+    for (const chat of Object.values(db.chats)) {
+      emitChat(chat);
+    }
+
     await Promise.resolve(flush());
-    console.log('Wiped all accounts, chats and device logs:', reason);
-  } finally { wiping = false; }
+
+    console.log('Daily cleanup completed: messages and device logs cleared. Accounts and connections preserved.');
+
+  } finally {
+    wiping = false;
+  }
 }
 
 // Runs every 30s. If a 2 AM has passed since the last wipe (including while a sleeping free
